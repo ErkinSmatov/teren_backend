@@ -1,0 +1,52 @@
+{
+  "name": "teren-backend",
+  "private": true,
+  "description": "Бэкенд Teren: Convex (данные, вход, анализ еды ИИ, пуши, кабинет врача)",
+  "type": "module",
+  "scripts": {
+    "dev": "convex dev",
+    "deploy": "convex deploy",
+    "codegen": "convex codegen",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p convex && tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "foods:import-fdc": "tsx scripts/importFoods.ts fdc",
+    "foods:import-snapshot": "tsx scripts/importFoods.ts snapshot"
+  },
+  "dependencies": {
+    "@ai-sdk/google": "2.0.23",
+    "@auth/core": "0.37.0",
+    "@convex-dev/auth": "0.0.90",
+    "@convex-dev/migrations": "0.3.0",
+    "@convex-dev/rate-limiter": "0.3.0",
+    "@openrouter/ai-sdk-provider": "1.4.1",
+    "@oslojs/crypto": "1.0.1",
+    "@oslojs/encoding": "1.1.0",
+    "ai": "5.0.76",
+    "convex": "1.27.3",
+    "convex-helpers": "0.1.104",
+    "otpauth": "9.6.0",
+    "resend": "6.1.1",
+    "uuid": "13.0.0",
+    "zod": "4.1.12"
+  },
+  "devDependencies": {
+    "@convex-dev/eslint-plugin": "1.0.0",
+    "@edge-runtime/vm": "5.0.0",
+    "@eslint/js": "9.39.1",
+    "@types/node": "24.3.1",
+    "@types/stream-json": "1.7.8",
+    "convex-test": "0.0.41",
+    "dotenv": "17.2.3",
+    "eslint": "9.39.1",
+    "prettier": "3.6.2",
+    "stream-chain": "3.4.0",
+    "stream-json": "1.9.1",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.46.3",
+    "vite": "^8.3.8",
+    "vitest": "5.1.1"
+  }
+}
