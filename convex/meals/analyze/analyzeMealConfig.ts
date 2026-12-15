@@ -62,7 +62,7 @@ How to split a meal:
 - Usually 3 to 10 items are enough. Focus on what brings the calories.`.trim();
 
 const mealNameRule =
-  "mealName: a short appetizing name of the meal in Russian, 3 to 7 words, Title Case, no brands or amounts.";
+  "mealName: a short appetizing name of the meal in Russian, 3 to 7 words, ordinary Russian capitalization (only the first word capitalized, e.g. 'Гречка с куриной грудкой'), no brands or amounts.";
 
 export const analyzeMealPrompts = {
   detect: `
