@@ -1,7 +1,12 @@
-import { internalAction, internalMutation } from "../_generated/server";
+import {
+  internalAction,
+  internalMutation,
+  type ActionCtx,
+} from "../_generated/server";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import logError from "@/lib/utils/logError";
+import { isExpoPushToken, sendFcmMessages } from "@/lib/notifications/fcm";
 
 // Лимит Expo Push API на одну пачку.
 const EXPO_PUSH_BATCH_SIZE = 100;
@@ -88,6 +93,49 @@ const sendBatchWithRetry = async (
   }
 };
 
+const sendViaFcm = async (
+  ctx: ActionCtx,
+  messages: PushMessage[]
+): Promise<void> => {
+  if (messages.length === 0) return;
+  try {
+    const results = await sendFcmMessages(
+      messages.map((m) => ({
+        token: m.expoPushToken,
+        title: m.title,
+        body: m.body,
+        data: m.data
+          ? {
+              url: m.data.url,
+              ...(m.data.mealPoint ? { mealPoint: m.data.mealPoint } : {}),
+            }
+          : undefined,
+        categoryId: m.categoryId,
+      }))
+    );
+    if (results === null) {
+      logError(
+        "sendPushNotification FCM skipped",
+        new Error("FIREBASE_SERVICE_ACCOUNT is not set")
+      );
+      return;
+    }
+    for (let i = 0; i < results.length; i++) {
+      const result = results[i];
+      if (result.status === "invalidToken") {
+        await ctx.runMutation(
+          internal.notifications.sendPushNotification.deleteInvalidToken,
+          { expoPushToken: messages[i].expoPushToken }
+        );
+      } else if (result.status === "error") {
+        logError("sendPushNotification FCM error", new Error(result.message));
+      }
+    }
+  } catch (error) {
+    logError("sendPushNotification FCM failed", error);
+  }
+};
+
 const sendPushNotification = internalAction({
   args: {
     messages: v.array(
@@ -116,7 +164,16 @@ const sendPushNotification = internalAction({
     try {
       if (messages.length === 0) return null;
 
-      const batches = chunk(messages, EXPO_PUSH_BATCH_SIZE);
+      // Токены приложения на Flutter — FCM, старого приложения — Expo.
+      const fcmMessages = messages.filter(
+        (m) => !isExpoPushToken(m.expoPushToken)
+      );
+      const expoMessages = messages.filter((m) =>
+        isExpoPushToken(m.expoPushToken)
+      );
+      await sendViaFcm(ctx, fcmMessages);
+
+      const batches = chunk(expoMessages, EXPO_PUSH_BATCH_SIZE);
       const receiptTickets: { id: string; expoPushToken: string }[] = [];
 
       for (const batch of batches) {

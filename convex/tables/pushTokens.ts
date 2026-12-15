@@ -3,6 +3,8 @@ import { v } from "convex/values";
 
 export const pushTokensFields = {
   userId: v.id("users"),
+  // Токен Expo (старое приложение) или FCM (приложение на Flutter);
+  // имя поля историческое.
   expoPushToken: v.string(),
   platform: v.union(v.literal("ios"), v.literal("android")),
   // Хранится здесь, а не только передаётся аргументом запроса: cron из

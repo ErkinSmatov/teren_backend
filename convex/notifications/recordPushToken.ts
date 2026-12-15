@@ -2,11 +2,11 @@ import { mutation } from "../_generated/server";
 import { v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import logError from "@/lib/utils/logError";
+import { isValidPushToken } from "@/lib/notifications/fcm";
 
-// Формат Expo push-токена: "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]".
-// Проверяется до записи в базу (ASVS V5, T-69-22) — невалидные токены
-// тратят квоту Expo Push API и засоряют выборку cron плана 69-07.
-const EXPO_PUSH_TOKEN_PATTERN = /^ExponentPushToken\[[^\]]+\]$/;
+// Принимаем токен Expo ("ExponentPushToken[...]") или FCM (приложение
+// на Flutter). Формат проверяется до записи в базу (ASVS V5, T-69-22):
+// невалидные токены тратят квоту и засоряют выборку cron плана 69-07.
 
 const recordPushToken = mutation({
   args: {
@@ -19,7 +19,7 @@ const recordPushToken = mutation({
       const userId = await getAuthUserId(ctx);
       if (userId === null) throw new Error("Unauthorized");
 
-      if (!EXPO_PUSH_TOKEN_PATTERN.test(expoPushToken)) {
+      if (!isValidPushToken(expoPushToken)) {
         throw new Error("Invalid push token format");
       }
 
