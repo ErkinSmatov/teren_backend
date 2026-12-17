@@ -112,28 +112,53 @@ export type FcmResult =
 // Канал уведомлений Android; приложение создаёт его при запуске.
 const ANDROID_CHANNEL_ID = "default";
 
-const toFcmPayload = (message: FcmMessage) => ({
-  message: {
-    token: message.token,
-    notification: { title: message.title, body: message.body },
-    data: {
-      ...message.data,
-      ...(message.categoryId ? { categoryId: message.categoryId } : {}),
-    },
-    android: {
-      priority: "HIGH",
-      notification: { channel_id: ANDROID_CHANNEL_ID, sound: "default" },
-    },
-    apns: {
-      payload: {
-        aps: {
-          sound: "default",
-          ...(message.categoryId ? { category: message.categoryId } : {}),
+/**
+ * Пуш с кнопками (categoryId) на Android уходит только данными: системный
+ * показ FCM кнопок не умеет, их рисует само приложение. iOS берёт текст
+ * из aps.alert и кнопки из зарегистрированной категории.
+ */
+export const toFcmPayload = (message: FcmMessage) => {
+  const withActions = message.categoryId !== undefined;
+  return {
+    message: {
+      token: message.token,
+      ...(withActions
+        ? {}
+        : { notification: { title: message.title, body: message.body } }),
+      data: {
+        ...message.data,
+        ...(withActions
+          ? {
+              categoryId: message.categoryId,
+              title: message.title,
+              body: message.body,
+            }
+          : {}),
+      },
+      android: {
+        priority: "HIGH",
+        ...(withActions
+          ? {}
+          : {
+              notification: { channel_id: ANDROID_CHANNEL_ID, sound: "default" },
+            }),
+      },
+      apns: {
+        payload: {
+          aps: {
+            sound: "default",
+            ...(withActions
+              ? {
+                  alert: { title: message.title, body: message.body },
+                  category: message.categoryId,
+                }
+              : {}),
+          },
         },
       },
     },
-  },
-});
+  };
+};
 
 /**
  * Шлёт сообщения по одному (FCM v1 не принимает пачки).
